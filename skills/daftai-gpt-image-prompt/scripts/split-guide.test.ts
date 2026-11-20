@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 使用原创指南样例和临时文件驱动 split-guide.ts。
+ * [OUTPUT]: 验证切片可重组、父级上下文准确、索引可复用。
+ * [POS]: scripts/ 的切片契约测试，不经过 HTTP 抓取。
+ * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+ */
 import { expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

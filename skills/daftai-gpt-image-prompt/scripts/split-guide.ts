@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 接收 fetch-guide.ts 选出的单版本指南和统一格式的标题。
+ * [OUTPUT]: 生成原文切片、上下文链接与索引。
+ * [POS]: scripts/ 的切片器。只切分已选正文，不识别上游模型名称。
+ * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+ */
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";

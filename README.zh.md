@@ -19,6 +19,8 @@ npx skills add daftAI2026/daftAI-skills
 
 ### 升级 GPT Image Prompt
 
+如果 1.14.2 首次使用时找不到官方指南，请升级到 1.14.3 或更新版本。无需预先准备缓存。
+
 按当前技能名安装：
 
 ```bash

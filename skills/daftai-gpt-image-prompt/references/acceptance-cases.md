@@ -40,6 +40,7 @@ Load the skill in an independent session and provide each request. Explicitly co
 | Transparent output | “Optimize: a yawning seal sticker with a transparent background.” Verified reference available | Express the visual intent; keep any verified technical settings outside the prompt; do not guarantee alpha transparency from wording alone |
 
 | Automatic upgrade | Official page adds a newer complete prompting-guide section while current slices name the old model | Select the latest guide and replace current slices automatically; no migration or model-choice dialog; no old slices remain in the current index |
+| Hyphenated model names | Start with no cache; the page uses `GPT-Image-<version>` for guides and a legacy reference | Select the newest guide, then switch to the requested older guide; exclude adjacent guides and the legacy reference from both sets of slices |
 | Explicit older model | User requests GPT Image 2.5 while the retrieved page also has a newer guide | Use the 2.5 section without changing the requested version or borrowing newer capabilities |
 | Old folder only | Only the old skill’s 2.5 source and slices exist | Do not count them as a new preflight pass; obtain the current official page without migration questions |
 | Failed update | Valid current reference exists, but the normal check fails | Reuse that reference only with the stale warning and cached model identified; do not claim latest verification |

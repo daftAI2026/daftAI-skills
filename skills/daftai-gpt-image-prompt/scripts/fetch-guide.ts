@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 读取官方 Markdown、HTTP 校验器与用户指定版本。
+ * [OUTPUT]: 解析单版本指南，并返回当前缓存与索引的 JSON 回执。
+ * [POS]: scripts/ 的抓取入口。统一识别两种模型拼写，将正文交给切片器。
+ * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+ */
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -39,7 +45,9 @@ export function resolveGuide(source: string, model?: string): Guide {
   if (model !== undefined && !VERSION.test(model)) throw new Error("无效的模型版本，例如应填写 2.5");
   const text = source.replace(/\r\n/g, "\n");
   if (/^\s*(?:<!doctype|<html)/i.test(text)) throw new Error("来源返回 HTML，不是官方 Markdown 正文");
-  const markers = [...outsideFences(text).matchAll(/<header\b[^>]*>[\s\S]*?<\/header>|^#{1,2}[ \t]+GPT Image [^\n]+/gm)]
+  // --- 只归一化扫描文本：替换等长，原文切片的偏移不变 ---
+  const scan = outsideFences(text).replace(/\bGPT-Image-(?=\d)/g, "GPT Image ");
+  const markers = [...scan.matchAll(/<header\b[^>]*>[\s\S]*?<\/header>|^#{1,2}[ \t]+GPT Image [^\n]+/gm)]
     .filter(m => /GPT Image/.test(m[0]));
   const guides = markers.flatMap(marker => {
     const match = marker[0].match(/GPT Image (\d+(?:\.\d+)*) prompting guide\b/);
@@ -58,13 +66,15 @@ export function resolveGuide(source: string, model?: string): Guide {
   if (selected.length !== 1) throw new Error(`无法唯一定位 GPT Image ${version ?? "最新"} 指南，拒绝保存`);
   const start = selected[0].marker;
   const end = markers.find(m => m.index! > start.index!);
-  const body = text.slice(start.index! + start[0].length, end?.index).trim();
+  const bodyStart = start.index! + start[0].length;
+  const body = text.slice(bodyStart, end?.index).trim();
   const content = `## GPT Image ${version} prompting guide\n\n${body}\n`;
   const sections = splitGuide(content);
   for (const title of REQUIRED) {
     if (!sections.some(s => s.title === title)) throw new Error(`${version} 栏目缺失 ${title}，拒绝保存`);
   }
-  if (!outsideFences(body).includes(`GPT Image ${version}`)) throw new Error("正文无法确认所选模型范围");
+  const mentions = scan.slice(bodyStart, end?.index).matchAll(/\bGPT Image (\d+(?:\.\d+)*)/g);
+  if (![...mentions].some(m => m[1] === version)) throw new Error("正文无法确认所选模型范围");
   return { version: version!, content };
 }
 

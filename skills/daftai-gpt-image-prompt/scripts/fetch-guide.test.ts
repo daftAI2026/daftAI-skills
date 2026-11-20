@@ -1,3 +1,9 @@
+/**
+ * [INPUT]: 使用模拟 HTTP 响应和临时缓存驱动 fetch-guide.ts。
+ * [OUTPUT]: 验证指南选择、版本隔离、缓存更新与 CLI 错误。
+ * [POS]: scripts/ 的抓取契约测试，不访问官方站点。
+ * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+ */
 import { afterEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -42,6 +48,34 @@ const respond = (page = fixture, status = 200, headers: Record<string, string> =
   (async () => new Response(status === 304 ? null : page, { status, headers })) as typeof fetch;
 const fail = (async () => { throw new Error("NETWORK_SENTINEL"); }) as typeof fetch;
 
+test.each([
+  ["HTML", (title: string) => `<header><h2>{"${title}"}</h2></header>\n`],
+  ["Markdown", (title: string) => `## ${title}\n`],
+] as const)("%s 连字符指南：空缓存抓取与切换版本不混入相邻栏目", async (_format, heading) => {
+  const newBody = body("2.6", "NEW_SECTION").replaceAll("GPT Image 2.6", "GPT-Image-2.6")
+    .replace("### Control style and lighting", "### New example");
+  const oldBody = body("2.5", "OLD_SECTION").replaceAll("GPT Image 2.5", "GPT-Image-2.5");
+  const page = heading("GPT-Image-2.6 prompting guide") + newBody +
+    heading("GPT-Image-2.5 prompting guide") + oldBody +
+    heading("GPT-Image-99 reference") + "LEGACY_SENTINEL\n";
+  const dir = await cacheDir();
+  const first = await ensureGuide(dir, {}, respond(page));
+  const source = await readFile(first.path, "utf8");
+  expect(first).toMatchObject({ status: "downloaded", version: "2.6" });
+  expect(source).toContain(newBody.trim());
+  expect(source).not.toContain("OLD_SECTION");
+  expect(source).not.toContain("LEGACY_SENTINEL");
+  const removed = splitGuide(source).find(s => s.title === "New example")!;
+  const pinned = await ensureGuide(dir, { offline: true, model: "2.5" }, fail);
+  const pinnedSource = await readFile(pinned.path, "utf8");
+  expect(pinned.path).toBe(first.path);
+  expect(pinnedSource).toContain(oldBody.trim());
+  expect(pinnedSource).not.toContain("NEW_SECTION");
+  expect(pinnedSource).not.toContain("LEGACY_SENTINEL");
+  expect(await readFile(pinned.indexPath, "utf8")).toContain("Model: GPT Image 2.5");
+  await expect(readFile(join(dirname(first.path), removed.file))).rejects.toThrow();
+});
+
 // --- 栏目选择 ---
 test("最新指南：同页存在 2.6 和 2.5 时默认选择 2.6", () => {
   const output = extractGuide(fixture);
@@ -78,6 +112,11 @@ test("拒绝 HTML、缺章节、重复目标、未闭合代码；不降级到旧
 });
 test("必需标题只在代码内出现不能通过校验", () => {
   expect(() => extractGuide(latest.replace("## Model parameters", "```md\n## Model parameters\n```"))).toThrow("缺失");
+});
+test("正文版本校验不接受版本前缀或代码块内的模型名", () => {
+  const page = latest.replace("GPT Image 2.6 Flare and GPT Image 2.6 Sunburst.",
+    "GPT Image 2.60.\n```text\nGPT-Image-2.6\n```\n");
+  expect(() => extractGuide(page)).toThrow("正文无法确认");
 });
 
 // --- HTTP 与本地参考 ---

@@ -2,6 +2,11 @@
 
 English | [中文](./CHANGELOG.zh.md)
 
+## 1.14.3 - 2026-11-20
+
+### Fixed
+- Restores first-time GPT Image guide retrieval after OpenAI switched to hyphenated model names; default and explicit model selection keep each guide separate from legacy references.
+
 ## 1.14.2 - 2026-11-06
 
 ### Improved

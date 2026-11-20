@@ -7,7 +7,9 @@
 - Page: https://developers.openai.com/api/docs/guides/image-prompting
 - Markdown endpoint: https://developers.openai.com/api/docs/guides/image-prompting.md
 
-This file is an original retrieval protocol, not the official guide or a translation. The fixed Markdown endpoint contains model-specific sections. The script defaults to the highest numeric version among explicit `GPT Image <version> prompting guide` headings; numeric comparison handles versions such as 2.9 and 2.10 correctly. An explicit `--model <version>` selects that section instead. Legacy `reference` headings are boundaries, not candidates. Never infer a model from version mentions inside prose or fenced examples.
+This file is an original retrieval protocol, not the official guide or a translation. The fixed Markdown endpoint contains model-specific sections. The script recognizes both `GPT-Image-<version>` and `GPT Image <version>` in model headings and in the body version check. This matching does not rewrite the body or change the local index format.
+
+The script defaults to the highest numeric version among explicit `prompting guide` headings. Numeric comparison handles versions such as 2.9 and 2.10 correctly. An explicit `--model <version>` selects that section instead. Legacy `reference` headings are boundaries, not candidates. Never infer a model from version mentions inside prose or fenced examples.
 
 The selected guide must contain Overview, Model parameters, Prompting fundamentals, Generate images, Edit images, and Check the result. It must name the selected model and contain closed code fences. Missing, duplicate, or incomplete target sections fail; the script does not silently select an older section instead. These are structural checks, not a guarantee against every upstream change. Report visibly incomplete or mismatched content rather than using it.
 
